@@ -129,4 +129,127 @@ st.markdown(
     of someone getting hurt in a crash nearly doubles compared to the middle of the day. During afternoon rush hour, 
     heavy traffic forces cars to slow down, leading to lots of minor fender-benders and sideswipes that dent bumpers 
     without causing serious injuries. Late at night, empty roads make it easier to speed, visibility is worse, and 
-    impaired driving is more common, turning fewer
+    impaired driving is more common, turning fewer crashes into much harder impacts.
+    """
+)
+
+st.markdown("---")
+
+st.header("What Causes These Crashes? Crash Types and Weekly Patterns")
+st.markdown(
+    """
+    To see why daytime and nighttime crashes turn out so differently, it helps to look at the most common types 
+    of collisions in Chicago and how crash activity changes throughout the week.
+    """
+)
+
+ctx_col1, ctx_col2 = st.columns(2)
+
+with ctx_col1:
+    crash_type_stats = df.groupby('first_crash_type', as_index=False).agg(
+        count=('crash_record_id', 'count'),
+        avg_injuries=('injuries_total', 'mean')
+    ).sort_values('count', ascending=False).head(8)
+
+    ctx_chart_1 = alt.Chart(crash_type_stats).mark_bar().encode(
+        x=alt.X('count:Q', title='Number of Reported Crashes'),
+        y=alt.Y('first_crash_type:N', sort='-x', title='First Crash Type'),
+        color=alt.Color(
+            'avg_injuries:Q',
+            title='Avg Injuries / Crash',
+            scale=alt.Scale(scheme='orangered')
+        ),
+        tooltip=[
+            alt.Tooltip('first_crash_type:N', title='Crash Type'),
+            alt.Tooltip('count:Q', title='Total Crashes', format=','),
+            alt.Tooltip('avg_injuries:Q', title='Avg Injuries / Crash', format='.3f')
+        ]
+    ).properties(
+        height=360,
+        title="Contextual View 1: Most Common Crash Types and Severity"
+    ).configure_axis(
+        labelFontSize=11,
+        titleFontSize=13
+    ).configure_title(
+        fontSize=15,
+        anchor='start'
+    )
+
+    st.altair_chart(ctx_chart_1, use_container_width=True)
+    st.caption(
+        "**Source:** Original chart created by Harshal Panda using the "
+        "[City of Chicago Traffic Crashes Dataset](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if). "
+        "Code available on [GitHub](https://github.com/hp0525/is445-final-project)."
+    )
+
+with ctx_col2:
+    day_order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    heatmap_df = df.dropna(subset=['day_name']).groupby(['day_name', 'crash_hour'], as_index=False).agg(
+        crashes=('crash_record_id', 'count')
+    )
+
+    ctx_chart_2 = alt.Chart(heatmap_df).mark_rect().encode(
+        x=alt.X('crash_hour:O', title='Hour of Day (0-23)', axis=alt.Axis(labelAngle=0)),
+        y=alt.Y('day_name:N', sort=day_order, title='Day of Week'),
+        color=alt.Color(
+            'crashes:Q',
+            title='Crash Count',
+            scale=alt.Scale(scheme='blues')
+        ),
+        tooltip=[
+            alt.Tooltip('day_name:N', title='Day'),
+            alt.Tooltip('crash_hour:O', title='Hour'),
+            alt.Tooltip('crashes:Q', title='Crashes', format=',')
+        ]
+    ).properties(
+        height=360,
+        title="Contextual View 2: Weekly Crash Intensity Heatmap"
+    ).configure_axis(
+        labelFontSize=11,
+        titleFontSize=13
+    ).configure_title(
+        fontSize=15,
+        anchor='start'
+    )
+
+    st.altair_chart(ctx_chart_2, use_container_width=True)
+    st.caption(
+        "**Source:** Original chart created by Harshal Panda using the "
+        "[City of Chicago Traffic Crashes Dataset](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if). "
+        "Code available on [GitHub](https://github.com/hp0525/is445-final-project)."
+    )
+
+st.markdown(
+    """
+    **Frequent Crashes vs. Serious Injuries:** Contextual View 1 shows a big difference between the crashes that happen 
+    most often and the ones that actually hurt people. Hitting a **parked car** or getting into a **rear-end collision** 
+    makes up the largest share of police reports in Chicago, though those bars are shaded light orange since people rarely 
+    get badly hurt. Crashes involving **pedestrians** or **cyclists** happen much less often overall, yet they show up 
+    in dark red since people outside of cars take the full impact, leading to much higher injury rates.
+    """
+)
+
+st.markdown(
+    """
+    **Weekday Commutes vs. Weekend Nights:** Contextual View 2 shows how daily routines shape crash patterns across the week. 
+    Monday through Friday have dark-blue clusters between 7:00 AM and 9:00 AM and again between 3:00 PM and 6:00 PM, 
+    matching the morning and evening commute. On Saturdays and Sundays, that morning rush disappears completely, replaced by 
+    steady afternoon traffic and noticeably higher crash numbers between midnight and 3:00 AM. Overall, improving road safety 
+    in Chicago takes two different approaches: managing traffic congestion and protecting bike and pedestrian lanes during the 
+    day, while focusing on speed control and better street lighting late at night.
+    """
+)
+
+st.markdown("---")
+
+st.subheader("Data Sources & Citations")
+st.markdown(
+    """
+    * **Primary Dataset:** City of Chicago Police Department & Department of Innovation and Technology. *Traffic Crashes - Crashes*. 
+      Retrieved from the **City of Chicago Data Portal**: 
+      [https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if)
+    * **Direct API Subset Used in App:** `https://data.cityofchicago.org/resource/85ca-t3if.csv?$limit=50000` (50,000 recent crash records).
+    * **License:** City of Chicago Data Portal Terms of Use (Public Domain / open city data).
+    * **Author & Source Code:** All three visualizations were originally built in Python (`Altair` & `Streamlit`) by **Harshal Panda** for IS 445 (Final Project, Part 3.1). View the full code on [GitHub](https://github.com/hp0525/is445-final-project).
+    """
+)
