@@ -2,19 +2,16 @@ import streamlit as st
 import pandas as pd
 import altair as alt
 
-# Page Configuration
 st.set_page_config(
     page_title="Chicago's Late-Night Roadway Paradox",
     page_icon="🚦",
     layout="wide"
 )
 
-# --- Title & Author (Rubric: Title + Group Member Name) ---
-st.title("🚦 Rush Hour Fender-Benders vs. Midnight Danger: Inside Chicago's Traffic Crash Paradox")
-st.markdown("**By Harshal Panda** | *IS 445: Data Visualization — Final Project, Part 3.1*")
+st.title("🚦 Rush Hour Fender-Benders vs. Midnight Danger: Chicago's Traffic Crash Paradox")
+st.markdown("**By Harshal Panda** | *IS 445: Data Visualization (Final Project, Part 3.1)*")
 st.markdown("---")
 
-# --- Load & Cache Data ---
 @st.cache_data
 def load_data():
     url = "https://data.cityofchicago.org/resource/85ca-t3if.csv?$limit=50000"
@@ -23,11 +20,9 @@ def load_data():
     df['injuries_total'] = pd.to_numeric(df['injuries_total'], errors='coerce').fillna(0)
     df['posted_speed_limit'] = pd.to_numeric(df['posted_speed_limit'], errors='coerce')
     
-    # Map numeric day of week (1=Sunday ... 7=Saturday in Chicago Data Portal)
     day_map = {1: 'Sun', 2: 'Mon', 3: 'Tue', 4: 'Wed', 5: 'Thu', 6: 'Fri', 7: 'Sat'}
     df['day_name'] = df['crash_day_of_week'].map(day_map)
     
-    # Clean lighting labels for readability
     df['lighting_clean'] = df['lighting_condition'].replace({
         'DARKNESS, LIGHTED ROAD': 'Dark (Lighted Road)',
         'DAYLIGHT': 'Daylight',
@@ -41,25 +36,22 @@ def load_data():
 with st.spinner("Loading 50,000 Chicago traffic crash records..."):
     df = load_data()
 
-# --- Narrative Paragraph 1: Introduction ---
 st.header("When Are Chicago Streets Actually Most Dangerous?")
 st.markdown(
     """
-    If you ask an average Chicago commuter when the city's roads are most hazardous, they will almost 
-    certainly point to the gridlock of afternoon rush hour. Between 3:00 PM and 6:00 PM, major arteries 
-    like the Kennedy Expressway, Lake Shore Drive, and busy neighborhood intersections are packed bumper-to-bumper. 
-    As expected, police reports confirm that total collision counts surge during these afternoon commuting windows. 
-    However, looking solely at the *number* of crashes tells only half the story—and hides a much deadlier pattern 
-    that emerges long after rush hour clears.
+    If you ask most Chicago drivers when the roads are at their worst, they will probably say afternoon rush hour. 
+    Between 3:00 PM and 6:00 PM, major roads like the Kennedy Expressway, Lake Shore Drive, and busy city intersections 
+    are packed bumper-to-bumper. Police crash records back this up: the total number of collisions spikes during 
+    these afternoon commuting hours. But just looking at how many crashes happen only tells part of the story, and 
+    it hides a much more dangerous trend that shows up late at night.
     """
 )
 
-# --- Central Interactive Visualization ---
 st.subheader("Interactive Explorer: Crash Volume vs. Injury Severity Around the Clock")
 st.markdown(
     """
-    Use the controls below to filter by **Lighting Condition** and **Primary Crash Type**. Hover over any hour 
-    to compare the total number of reported collisions against the average number of people injured per crash.
+    Use the dropdown menus below to filter the data by **Lighting Condition** and **Primary Crash Type**. 
+    Hover over any hour of the day to compare how many crashes happened against the average number of injuries per crash.
     """
 )
 
@@ -73,7 +65,6 @@ with col2:
     crash_options = ["All Crash Types"] + top_crash_types
     selected_crash = st.selectbox("Filter by Crash Type (Top 8):", crash_options)
 
-# Apply interactive filters
 filtered_df = df.copy()
 if selected_lighting != "All Lighting Conditions":
     filtered_df = filtered_df[filtered_df['lighting_clean'] == selected_lighting]
@@ -86,7 +77,6 @@ hourly_summary = filtered_df.groupby('crash_hour', as_index=False).agg(
     total_injuries=('injuries_total', 'sum')
 )
 
-# Ensure all 24 hours exist for clean axis continuity
 all_hours = pd.DataFrame({'crash_hour': range(24)})
 hourly_summary = all_hours.merge(hourly_summary, on='crash_hour', how='left').fillna(0)
 
@@ -128,37 +118,34 @@ central_chart = alt.layer(bars, line).resolve_scale(
 
 st.altair_chart(central_chart, use_container_width=True)
 st.caption(
-    "**Source:** Original interactive visualization created by Harshal Panda using data from the "
-    "[City of Chicago Data Portal — Traffic Crashes](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if)."
+    "**Source:** Original interactive chart created by Harshal Panda using data from the "
+    "[City of Chicago Data Portal (Traffic Crashes)](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if)."
 )
 
-# --- Narrative Paragraph 2: Explaining the Inverse Pattern ---
 st.markdown(
     """
-    **The Midnight Spike:** Look closely at the red line tracking average injuries per crash between 1:00 AM and 4:00 AM. 
-    While overall crash volume drops to its lowest point of the entire day (represented by the short gray bars), the 
-    injury rate per collision nearly doubles compared to midday traffic. During afternoon gridlock, heavy congestion forces 
-    drivers to move slowly, resulting in high numbers of low-speed rear-end collisions and sideswipes that dent bumpers 
-    without sending people to the hospital. Late at night, wide-open lanes enable higher travel speeds, reduced visibility, 
-    and higher rates of impaired driving—turning every crash that does occur into a far more violent impact.
+    **The Midnight Spike:** Look closely at the red line showing average injuries per crash between 1:00 AM and 4:00 AM. 
+    Even though total crashes drop to their lowest point of the entire day (shown by the short gray bars), the chance 
+    of someone getting hurt in a crash nearly doubles compared to the middle of the day. During afternoon rush hour, 
+    heavy traffic forces cars to slow down, leading to lots of minor fender-benders and sideswipes that dent bumpers 
+    without causing serious injuries. Late at night, empty roads make it easier to speed, visibility is worse, and 
+    impaired driving is more common, turning fewer crashes into much harder impacts.
     """
 )
 
 st.markdown("---")
 
-# --- Contextual Visualizations Section (2 Contextual Charts) ---
-st.header("What Drives These Collisions? Crash Types & Weekly Rhythms")
+st.header("What Causes These Crashes? Crash Types and Weekly Patterns")
 st.markdown(
     """
-    To understand *why* daytime and nighttime crashes behave so differently, we can look at the specific types of 
-    collisions occurring on city streets and how crash activity shifts across the days of the week.
+    To see why daytime and nighttime crashes turn out so differently, it helps to look at the most common types 
+    of collisions in Chicago and how crash activity changes throughout the week.
     """
 )
 
 ctx_col1, ctx_col2 = st.columns(2)
 
 with ctx_col1:
-    # Contextual Viz 1: Horizontal Bar Chart of Top Crash Types & Injury Rates
     crash_type_stats = df.groupby('first_crash_type', as_index=False).agg(
         count=('crash_record_id', 'count'),
         avg_injuries=('injuries_total', 'mean')
@@ -179,7 +166,7 @@ with ctx_col1:
         ]
     ).properties(
         height=360,
-        title="Contextual View 1: Most Common Crash Types & Severity"
+        title="Contextual View 1: Most Common Crash Types and Severity"
     ).configure_axis(
         labelFontSize=11,
         titleFontSize=13
@@ -190,20 +177,19 @@ with ctx_col1:
 
     st.altair_chart(ctx_chart_1, use_container_width=True)
     st.caption(
-        "**Source:** Original visualization created by Harshal Panda using the "
+        "**Source:** Original chart created by Harshal Panda using the "
         "[City of Chicago Traffic Crashes Dataset](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if). "
-        "Code hosted in this app's public GitHub repository."
+        "Code available on [GitHub](https://github.com/hp0525/is445-final-project)."
     )
 
 with ctx_col2:
-    # Contextual Viz 2: Day of Week vs. Hour Heatmap
     day_order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     heatmap_df = df.dropna(subset=['day_name']).groupby(['day_name', 'crash_hour'], as_index=False).agg(
         crashes=('crash_record_id', 'count')
     )
 
     ctx_chart_2 = alt.Chart(heatmap_df).mark_rect().encode(
-        x=alt.X('crash_hour:O', title='Hour of Day (0–23)', axis=alt.Axis(labelAngle=0)),
+        x=alt.X('crash_hour:O', title='Hour of Day (0-23)', axis=alt.Axis(labelAngle=0)),
         y=alt.Y('day_name:N', sort=day_order, title='Day of Week'),
         color=alt.Color(
             'crashes:Q',
@@ -228,36 +214,34 @@ with ctx_col2:
 
     st.altair_chart(ctx_chart_2, use_container_width=True)
     st.caption(
-        "**Source:** Original visualization created by Harshal Panda using the "
+        "**Source:** Original chart created by Harshal Panda using the "
         "[City of Chicago Traffic Crashes Dataset](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if). "
-        "Code hosted in this app's public GitHub repository."
+        "Code available on [GitHub](https://github.com/hp0525/is445-final-project)."
     )
 
-# --- Narrative Paragraphs 3 & 4: Contextual Takeaways & Conclusion ---
 st.markdown(
     """
-    **High Volume vs. High Vulnerability:** Contextual View 1 highlights a critical distinction between frequent collisions 
-    and dangerous ones. Hitting a **parked motor vehicle** or experiencing a **rear-end collision** accounts for the largest 
-    share of police reports in Chicago, yet their shading remains relatively light because occupants rarely sustain severe 
-    injuries. By contrast, collisions involving **pedestrians** or **pedalcyclists** occur less frequently overall, but appear 
-    in dark red because unprotected road users absorb the full force of a vehicle impact—driving up average injury rates dramatically.
+    **Frequent Crashes vs. Serious Injuries:** Contextual View 1 shows a big difference between the crashes that happen 
+    most often and the ones that actually hurt people. Hitting a **parked car** or getting into a **rear-end collision** 
+    makes up the largest share of police reports in Chicago, but those bars are shaded light orange because people rarely 
+    get badly hurt. On the other hand, crashes involving **pedestrians** or **cyclists** happen much less often overall, 
+    but show up in dark red because people outside of cars take the full impact, leading to much higher injury rates.
     """
 )
 
 st.markdown(
     """
-    **Weekday Commutes vs. Weekend Nights:** Contextual View 2 reinforces how human schedules shape urban road risk. 
-    Monday through Friday show dense dark-blue bands concentrated squarely between 7:00 AM–9:00 AM and 3:00 PM–6:00 PM, 
-    reflecting daily work and school commutes. On Saturdays and Sundays, those morning commuter peaks vanish completely, 
-    replaced by steadier midday travel and noticeably higher late-night activity between midnight and 3:00 AM. Together, 
-    these patterns show that improving street safety in Chicago requires two different strategies: congestion management and 
-    protected bike/pedestrian lanes during the day, paired with speed-calming and lighting interventions late at night.
+    **Weekday Commutes vs. Weekend Nights:** Contextual View 2 shows how daily routines shape crash patterns across the week. 
+    Monday through Friday have dark-blue clusters between 7:00 AM and 9:00 AM and again between 3:00 PM and 6:00 PM, 
+    matching the morning and evening commute. On Saturdays and Sundays, that morning rush disappears completely, replaced by 
+    steady afternoon traffic and noticeably higher crash numbers between midnight and 3:00 AM. Overall, improving road safety 
+    in Chicago takes two different approaches: managing traffic congestion and protecting bike and pedestrian lanes during the 
+    day, while focusing on speed control and better street lighting late at night.
     """
 )
 
 st.markdown("---")
 
-# --- Data Citations & Access Section ---
 st.subheader("Data Sources & Citations")
 st.markdown(
     """
@@ -265,7 +249,7 @@ st.markdown(
       Retrieved from the **City of Chicago Data Portal**: 
       [https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if)
     * **Direct API Subset Used in App:** `https://data.cityofchicago.org/resource/85ca-t3if.csv?$limit=50000` (50,000 recent crash records).
-    * **License:** City of Chicago Data Portal Terms of Use (Public Domain / open municipal data).
-    * **Author & Source Code:** All three visualizations were originally designed and coded in Python (`Altair` & `Streamlit`) by **Harshal Panda** for IS 445 (Final Project, Part 3.1).
+    * **License:** City of Chicago Data Portal Terms of Use (Public Domain / open city data).
+    * **Author & Source Code:** All three visualizations were originally built in Python (`Altair` & `Streamlit`) by **Harshal Panda** for IS 445 (Final Project, Part 3.1). View the full code on [GitHub](https://github.com/hp0525/is445-final-project).
     """
 )
